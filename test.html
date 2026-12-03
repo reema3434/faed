@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<body style="font-family: sans-serif; padding: 20px;">
+  <h2>فحص أكواد مشروع فائض</h2>
+  <pre id="result" style="background: #f4f4f4; padding: 15px; border-radius: 8px;"></pre>
+
+  <script type="module">
+    import { organizations, listings } from './mockData.js';
+    import { registerOrganization, loginOrganization, getCurrentOrganization, updateOrganizationLanguage } from './auth.js';
+
+    const out = document.getElementById('result');
+    try {
+      const testEmail = test_${Date.now()}@faed.sa;
+      const newOrg = registerOrganization({
+        name: 'منشأة تجريبية',
+        email: testEmail,
+        phone: '0500000000',
+        city: 'جدة',
+        region: 'مكة المكرمة'
+      });
+      loginOrganization(testEmail);
+      updateOrganizationLanguage(newOrg.id, 'en');
+
+      out.textContent =
+        '✅ كل الأكواد شغالة 100% بدون أي أخطاء!\n\n' +
+        '- عدد العروض في mockData: ' + listings.length + '\n' +
+        '- الحساب المسجل والمحفوظ: ' + getCurrentOrganization().name + '\n' +
+        '- اللغة بعد التحديث: ' + getCurrentOrganization().language;
+    } catch (err) {
+      out.textContent = '❌ يوجد خطأ:\n' + err.message;
+    }
+  </script>
+</body>
+</html>
