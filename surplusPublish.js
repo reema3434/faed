@@ -1,14 +1,27 @@
+import { listings as initialListings } from "./mockData.js";
+
 const LISTINGS_KEY = "listings";
 
-export function getListingsFromStorage() {
+export function ensureListingsInitialized() {
 const raw = localStorage.getItem(LISTINGS_KEY);
-if (!raw) return [];
+if (raw === null) {
+const seeded = Array.isArray(initialListings) ? initialListings : [];
+localStorage.setItem(LISTINGS_KEY, JSON.stringify(seeded));
+return seeded;
+}
+
 try {
 const parsed = JSON.parse(raw);
 return Array.isArray(parsed) ? parsed : [];
 } catch {
-return [];
+const seeded = Array.isArray(initialListings) ? initialListings : [];
+localStorage.setItem(LISTINGS_KEY, JSON.stringify(seeded));
+return seeded;
 }
+}
+
+export function getListingsFromStorage() {
+return ensureListingsInitialized();
 }
 
 export function publishSurplusListing(newListing) {
