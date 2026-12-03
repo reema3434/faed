@@ -1,60 +1,114 @@
-CREATE TABLE organizations (
+PRAGMA foreign_keys = ON;
+
+-- 1. Organizations
+CREATE TABLE IF NOT EXISTS organizations (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   email TEXT UNIQUE NOT NULL,
   phone TEXT NOT NULL,
   city TEXT NOT NULL,
   region TEXT NOT NULL,
-  logo_url TEXT,
-  language TEXT DEFAULT 'ar',
+  logo_url TEXT DEFAULT '',
+  language TEXT DEFAULT 'ar'
+    CHECK (language IN ('ar', 'en')),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE listings (
+-- 2. Listings
+CREATE TABLE IF NOT EXISTS listings (
   id TEXT PRIMARY KEY,
-  organization_id TEXT NOT NULL REFERENCES organizations(id),
+  organization_id TEXT NOT NULL,
   title TEXT NOT NULL,
   description TEXT,
-  image_url TEXT,
+  image_url TEXT DEFAULT '',
   material_type TEXT NOT NULL,
   shape TEXT NOT NULL,
   color TEXT NOT NULL,
   treatment TEXT NOT NULL,
   moisture_pct REAL,
   impurities_pct REAL,
-  available_qty_kg REAL NOT NULL,
-  price_per_kg REAL NOT NULL,
-  allow_partial BOOLEAN DEFAULT FALSE,
+  available_qty_kg REAL NOT NULL
+    CHECK (available_qty_kg >= 0),
+  price_per_kg REAL NOT NULL
+    CHECK (price_per_kg >= 0),
+  allow_partial INTEGER DEFAULT 0
+    CHECK (allow_partial IN (0, 1)),
   min_order_qty_kg REAL,
   pickup_location TEXT NOT NULL,
   status TEXT DEFAULT 'available'
+    CHECK (status IN ('available', 'reserved', 'sold')),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+  FOREIGN KEY (organization_id)
+    REFERENCES organizations(id)
+    ON DELETE CASCADE
 );
 
-CREATE TABLE orders (
+-- 3. Orders
+CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
-  listing_id TEXT NOT NULL REFERENCES listings(id),
-  buyer_org_id TEXT NOT NULL REFERENCES organizations(id),
-  seller_org_id TEXT NOT NULL REFERENCES organizations(id),
-  requested_qty_kg REAL NOT NULL,
-  subtotal_price REAL NOT NULL,
+  listing_id TEXT NOT NULL,
+  buyer_org_id TEXT NOT NULL,
+  seller_org_id TEXT NOT NULL,
+  requested_qty_kg REAL NOT NULL
+    CHECK (requested_qty_kg > 0),
+  subtotal_price REAL NOT NULL
+    CHECK (subtotal_price >= 0),
   estimated_shipping REAL DEFAULT 0,
   net_seller_payout REAL,
   status TEXT DEFAULT 'pending',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+  FOREIGN KEY (listing_id)
+    REFERENCES listings(id),
+
+  FOREIGN KEY (buyer_org_id)
+    REFERENCES organizations(id),
+
+  FOREIGN KEY (seller_org_id)
+    REFERENCES organizations(id)
 );
 
-CREATE TABLE conversations (
+-- 4. Conversations
+CREATE TABLE IF NOT EXISTS conversations (
   id TEXT PRIMARY KEY,
-  buyer_org_id TEXT NOT NULL REFERENCES organizations(id),
-  seller_org_id TEXT NOT NULL REFERENCES organizations(id),
-  listing_id TEXT REFERENCES listings(id),
-  last_message_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  buyer_org_id TEXT NOT NULL,
+  seller_org_id TEXT NOT NULL,
+  listing_id TEXT,
+  last_message_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+  FOREIGN KEY (buyer_org_id)
+    REFERENCES organizations(id),
+
+  FOREIGN KEY (seller_org_id)
+    REFERENCES organizations(id),
+
+  FOREIGN KEY (listing_id)
+    REFERENCES listings(id)
 );
 
-CREATE TABLE messages (
+-- 5. Messages
+CREATE TABLE IF NOT EXISTS messages (
   id TEXT PRIMARY KEY,
-  conversation_id TEXT NOT NULL REFERENCES conversations(id),
-  sender_org_id TEXT NOT NULL REFERENCES organizations(id),
+  conversation_id TEXT NOT NULL,
+  sender_org_id TEXT NOT NULL,
   body TEXT NOT NULL,
-  sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+  FOREIGN KEY (conversation_id)
+    REFERENCES conversations(id)
+    ON DELETE CASCADE,
+
+  FOREIGN KEY (sender_org_id)
+    REFERENCES organizations(id)
 );
+
+-- Indexes for faster queries
+CREATE INDEX IF NOT EXISTS idx_listings_organization
+ON listings(organization_id);
+
+CREATE INDEX IF NOT EXISTS idx_orders_buyer
+ON orders(buyer_org_id);
+
+CREATE INDEX IF NOT EXISTS idx_messages_conversation
+ON messages(conversation_id);
