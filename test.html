@@ -2,14 +2,17 @@
 <html lang="ar" dir="rtl">
 <body style="font-family: sans-serif; padding: 20px;">
   <h2>فحص أكواد مشروع فائض</h2>
-  <pre id="result" style="background: #f4f4f4; padding: 15px; border-radius: 8px;"></pre>
+  <pre id="result" style="background: #f4f4f4; padding: 15px; border-radius: 8px;">جاري الفحص...</pre>
 
   <script type="module">
-    import { organizations, listings } from './mockData.js';
-    import { registerOrganization, loginOrganization, getCurrentOrganization, updateOrganizationLanguage } from './auth.js';
-
     const out = document.getElementById('result');
     try {
+      const { organizations, listings } = await import('https://esm.sh/gh/reema3434/faed@main/mockData.js');
+      const authCode = await (await fetch('https://raw.githubusercontent.com/reema3434/faed/main/auth.js')).text();
+      const fixedAuthCode = authCode.replace('./mockData.js', 'https://esm.sh/gh/reema3434/faed@main/mockData.js');
+      const authBlob = new Blob([fixedAuthCode], { type: 'application/javascript' });
+      const { registerOrganization, loginOrganization, getCurrentOrganization, updateOrganizationLanguage } = await import(URL.createObjectURL(authBlob));
+
       const testEmail = test_${Date.now()}@faed.sa;
       const newOrg = registerOrganization({
         name: 'منشأة تجريبية',
